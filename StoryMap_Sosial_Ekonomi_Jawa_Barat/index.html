@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wajah Sosial Ekonomi Jawa Barat · StoryMap 2025</title>
+<meta name="description" content="StoryMap interaktif: membaca variasi kemiskinan, pengangguran terbuka, dan jumlah penduduk kabupaten/kota di Jawa Barat (data 2025).">
+<meta name="theme-color" content="#102b46">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23102b46'/%3E%3Cpath d='M6 20l6-9 5 6 4-5 5 8z' fill='%239fcbe6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="dashboard/css/leaflet.css">
+<link rel="stylesheet" href="assets/css/storymap.css">
+</head>
+<body>
+<a class="skip" href="#jelajahi">Lewati ke peta eksplorasi</a>
+
+<!-- ============================================================ NAVIGASI -->
+<header class="topbar" id="topbar">
+  <a class="brand" href="#beranda"><span class="brand-mark" aria-hidden="true"></span><span>Wajah Sosial Ekonomi <b>Jawa Barat</b></span></a>
+  <nav class="nav" id="nav" aria-label="Bagian StoryMap">
+    <a href="#potret">Potret</a>
+    <a href="#jelajahi">Jelajahi</a>
+    <a href="#bandingkan">Bandingkan</a>
+    <a href="#metode">Data &amp; Metode</a>
+    <a href="#penutup">Penutup</a>
+  </nav>
+  <a class="nav-cta" href="dashboard/index.html" data-carry-hash data-base="dashboard/index.html">Mode dasbor ↗</a>
+  <button class="nav-toggle" id="navToggle" type="button" aria-label="Buka menu" aria-expanded="false">☰</button>
+  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+</header>
+
+<!-- ================================================================ HERO -->
+<section class="hero" id="beranda">
+  <div class="hero-grid">
+    <div class="hero-text">
+      <div class="kicker">StoryMap · Kartografi Interaktif &amp; Visualisasi Digital</div>
+      <h1>Wajah Sosial Ekonomi <span>Jawa Barat</span></h1>
+      <p class="hero-sub">Membaca variasi kemiskinan, pengangguran, dan jumlah penduduk kabupaten/kota melalui peta.</p>
+      <div class="hero-meta">
+        <span class="pill"><i></i>Periode data 2025</span>
+        <span class="pill" data-bind="coverage">25 dari 27 kabupaten/kota</span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="#jelajahi">Mulai jelajahi wilayah →</a>
+        <a class="btn btn-ghost" href="#potret">Lihat potret provinsi</a>
+      </div>
+    </div>
+    <figure class="hero-map">
+      <div class="hero-switch" id="heroSwitch" role="group" aria-label="Pilih indikator peta sampul"></div>
+      <svg id="heroMap" role="img" aria-label="Peta choropleth kabupaten/kota Jawa Barat"></svg>
+      <div class="hero-tip" id="heroTip" aria-hidden="true"></div>
+      <figcaption class="hero-cap" id="heroCap"></figcaption>
+    </figure>
+  </div>
+  <a class="scroll-cue" href="#potret">Gulir</a>
+</section>
+
+<main>
+<!-- ============================================================== POTRET -->
+<section class="sec" id="potret">
+  <div class="wrap-wide">
+    <header class="sec-head reveal">
+      <span class="tag">01 · Potret</span>
+      <h2>Potret sosial ekonomi Jawa Barat</h2>
+      <p class="sec-lead">Empat angka ringkas, dihitung langsung dari atribut 25 kabupaten/kota dalam dataset.</p>
+    </header>
+    <div class="stat-grid" id="statGrid"></div>
+    <p class="method-note" id="statNote"></p>
+  </div>
+</section>
+
+<!-- ============================================================ JELAJAHI -->
+<section class="sec explore" id="jelajahi" aria-label="Peta eksplorasi kabupaten/kota">
+  <div class="explore-head wrap-wide">
+    <div>
+      <span class="tag">02 · Jelajahi</span>
+      <h2>Jelajahi kabupaten/kota</h2>
+      <p class="sec-lead">Pilih indikator, lalu klik wilayah untuk membuka profilnya.</p>
+    </div>
+    <div class="tools">
+      <div class="seg" data-seg="ind" role="group" aria-label="Indikator peta">
+        <button type="button" data-v="poverty"><i style="background:#2a6a9c"></i>Kemiskinan</button>
+        <button type="button" data-v="tpt"><i style="background:#c06a12"></i>TPT</button>
+        <button type="button" data-v="pop"><i style="background:#25806a"></i>Penduduk</button>
+      </div>
+      <div class="seg sm" data-seg="filter" role="group" aria-label="Filter jenis wilayah">
+        <button type="button" data-v="ALL">Semua</button>
+        <button type="button" data-v="KABUPATEN">Kabupaten</button>
+        <button type="button" data-v="KOTA">Kota</button>
+      </div>
+      <div class="search" id="searchMain">
+        <label class="sr-only" for="searchMainInput">Cari kabupaten/kota</label>
+        <input id="searchMainInput" type="search" placeholder="Cari kabupaten/kota…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchMainList">
+        <ul id="searchMainList" role="listbox"></ul>
+      </div>
+    </div>
+  </div>
+  <div class="explore-body wrap-wide">
+    <div class="map-shell">
+      <div id="map" aria-label="Peta interaktif Jawa Barat"></div>
+      <div class="map-hint" id="mapHint">Arahkan kursor · klik wilayah untuk detail</div>
+      <div class="map-opts">
+        <label class="sr-only" for="classSel">Metode klasifikasi</label>
+        <select id="classSel" title="Metode klasifikasi choropleth"></select>
+        <button type="button" id="basemapBtn" aria-pressed="true" title="Tampilkan/sembunyikan basemap">Basemap: terang</button>
+        <button type="button" id="homeBtn" title="Tampilkan seluruh provinsi">⟲</button>
+      </div>
+      <div class="map-legend" id="mapLegend" aria-live="polite"></div>
+      <div class="map-sel" id="mapSel"></div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite" aria-label="Detail wilayah"></aside>
+  </div>
+</section>
+
+<!-- ========================================================== BANDINGKAN -->
+<section class="sec" id="bandingkan">
+  <div class="wrap-wide">
+    <header class="sec-head reveal">
+      <span class="tag">03 · Bandingkan</span>
+      <h2>Variasi antarwilayah</h2>
+      <p class="sec-lead">Grafik, mini-peta, dan peta utama memakai data dan pilihan yang sama. Klik batang atau titik untuk menandai wilayah di peta.</p>
+    </header>
+    <div class="cmp-tools">
+      <div class="seg" data-seg="ind" role="group" aria-label="Indikator grafik">
+        <button type="button" data-v="poverty"><i style="background:#2a6a9c"></i>Kemiskinan</button>
+        <button type="button" data-v="tpt"><i style="background:#c06a12"></i>TPT</button>
+        <button type="button" data-v="pop"><i style="background:#25806a"></i>Penduduk</button>
+      </div>
+      <div class="seg sm" data-seg="sort" role="group" aria-label="Urutan">
+        <button type="button" data-v="desc">Tertinggi</button>
+        <button type="button" data-v="asc">Terendah</button>
+        <button type="button" data-v="az">A–Z</button>
+      </div>
+      <div class="seg sm" data-seg="filter" role="group" aria-label="Filter jenis wilayah">
+        <button type="button" data-v="ALL">Semua</button>
+        <button type="button" data-v="KABUPATEN">Kabupaten</button>
+        <button type="button" data-v="KOTA">Kota</button>
+      </div>
+      <div class="search" id="searchCmp">
+        <label class="sr-only" for="searchCmpInput">Sorot wilayah pada grafik</label>
+        <input id="searchCmpInput" type="search" placeholder="Sorot wilayah di grafik…" autocomplete="off">
+        <ul role="listbox"></ul>
+      </div>
+    </div>
+    <div class="cmp-grid">
+      <article class="card">
+        <div class="card-h"><div><h3 id="barTitle">Persentase penduduk miskin menurut kabupaten/kota</h3><p id="barSub"></p></div></div>
+        <div class="chart-box tall"><canvas id="barChart" aria-label="Grafik batang perbandingan antarwilayah" role="img"></canvas></div>
+      </article>
+      <div class="cmp-side">
+        <article class="card">
+          <div class="card-h"><div><h3>Lokasi pada peta</h3><p>Mini-peta mengikuti indikator, filter, dan wilayah yang disorot.</p></div></div>
+          <div class="mini-wrap"><svg id="miniMap" role="img" aria-label="Mini-peta Jawa Barat"></svg><div class="mini-info" id="miniInfo"></div></div>
+        </article>
+        <article class="card">
+          <div class="card-h"><div><h3>Kemiskinan × Tingkat Pengangguran Terbuka</h3><p>Setiap lingkaran = satu kabupaten/kota.</p></div></div>
+          <div class="chart-box" style="height:340px"><canvas id="scatterChart" aria-label="Diagram sebar kemiskinan dan TPT" role="img"></canvas></div>
+          <p class="chart-note" id="scatterNote"></p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== METODE -->
+<section class="sec sec-alt" id="metode">
+  <div class="wrap-wide">
+    <header class="sec-head reveal">
+      <span class="tag">04 · Data, metode &amp; referensi</span>
+      <h2>Dari atribut ke peta</h2>
+      <p class="sec-lead">Sumber, cara penghitungan, dan keterbatasan data yang perlu diketahui sebelum membaca peta.</p>
+    </header>
+    <div class="m-grid">
+      <article class="card m-card reveal">
+        <div class="ic">①</div><h3>Sumber &amp; periode data</h3>
+        <ul>
+          <li><b>Kemiskinan</b> (<code>PDK_MISKIN</code>): persentase penduduk miskin, BPS · Susenas Maret 2025 <a href="#ref-bps2025a">(BPS, 2025a)</a>.</li>
+          <li><b>TPT</b> (<code>TPT_PERSEN</code>): BPS · Sakernas Agustus 2025; konsep dan angka nasional <a href="#ref-bps2025c">(BPS, 2025c)</a>.</li>
+          <li><b>Penduduk</b> (<code>JML_PDDK</code>): BPS, 2025.</li>
+          <li><b>Batas wilayah</b>: layer <code>batas_jawa_barat_1</code> (QGIS2Web), metadata <i>BAKOSURTANAL, BPS</i>.</li>
+        </ul>
+      </article>
+      <article class="card m-card reveal">
+        <div class="ic">②</div><h3>Klasifikasi peta</h3>
+        <p>Choropleth 5 kelas. Bawaan: <b>natural breaks (Jenks)</b> agar kelompok nilai yang berdekatan tidak terpisah; tersedia juga <b>kuantil</b> dan <b>interval sama</b> sebagai pembanding <a href="#ref-brewer2002">(Brewer &amp; Pickle, 2002)</a>.</p>
+        <p>Batas kelas dihitung dari ke-25 nilai dan tetap sama saat filter aktif, sehingga warna dapat dibandingkan. Skema warna sekuensial satu rona per indikator <a href="#ref-harrower2003">(Harrower &amp; Brewer, 2003)</a>.</p>
+      </article>
+      <article class="card m-card reveal">
+        <div class="ic">③</div><h3>Penghitungan statistik</h3>
+        <ul>
+          <li><b>Rata-rata sederhana</b>: Σ nilai ÷ 25 (bobot sama per wilayah).</li>
+          <li><b>Tertimbang penduduk</b> (kemiskinan saja): Σ(penduduk × %) ÷ Σ penduduk.</li>
+          <li><b>Peringkat</b>: 1 = nilai tertinggi/terbesar dari 25 wilayah.</li>
+          <li><b>Tetangga</b>: <i>queen contiguity</i> (berbagi titik batas). <b>Moran's I</b> dengan bobot terstandar baris, 999 permutasi <a href="#ref-anselin1995">(Anselin, 1995)</a>.</li>
+          <li><b>Korelasi Pearson</b> kemiskinan–TPT: deskriptif, bukan sebab-akibat.</li>
+        </ul>
+      </article>
+      <article class="card m-card reveal" id="cakupan">
+        <div class="ic">④</div><h3>Cakupan &amp; kualitas data</h3>
+        <ul>
+          <li>Dataset memuat <b>25 dari 27</b> kabupaten/kota (<span data-bind="nKab">16</span> kabupaten, <span data-bind="nKota">9</span> kota). Total penduduknya <span data-bind="totalPop"></span> jiwa, ±<span data-bind="gapPop"></span> jiwa di bawah proyeksi provinsi 2025 <a href="#ref-bpsjabar2023">(BPS Provinsi Jawa Barat, 2023)</a>.</li>
+          <li>Poligon <b>Kab. Bandung</b> dan <b>Kab. Ciamis</b> masih memakai batas sebelum pemekaran, sehingga wilayah dua kabupaten yang hilang ikut tergambar di dalamnya.</li>
+          <li><code>JENIS_WILA</code> tidak konsisten pada <span data-bind="kindFix"></span>; jenis dibaca dari kode BPS tanpa mengubah atribut.</li>
+          <li><code>LUAS_KM2</code> tidak dipakai karena nilainya tidak sesuai satuan km² (mis. Kota Bandung 7,25).</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="card m-card reveal" style="margin-top:14px">
+      <h3>Wilayah yang belum tercakup</h3>
+      <p>Data resmi kedua wilayah tersedia di publikasi BPS kabupaten masing-masing, tetapi <b>tidak digabungkan</b> ke peta karena geometri layer belum memisahkan kedua wilayah tersebut, dan kesesuaian periode serta struktur atribut belum diverifikasi. Menambahkan angka tanpa poligon yang benar akan membuat peta dan grafik tidak konsisten.</p>
+      <table class="miss-table">
+        <tr><td style="width:190px"><b>Kabupaten Bandung Barat</b> (3217)</td><td>Dimekarkan dari Kabupaten Bandung (2007). Sumber untuk pengembangan: <a href="#ref-bpskbb2025">BPS Kabupaten Bandung Barat (2025)</a>.</td></tr>
+        <tr><td><b>Kabupaten Pangandaran</b> (3218)</td><td>Dimekarkan dari Kabupaten Ciamis (2012). Sumber untuk pengembangan: <a href="#ref-bpspgd2025">BPS Kabupaten Pangandaran (2025)</a>.</td></tr>
+      </table>
+    </div>
+
+    <div class="lit-grid">
+      <article class="card lit reveal" style="--c:#2f82b7">
+        <h3>Geografi kemiskinan</h3>
+        <p>Lokasi tempat tinggal dapat ikut memengaruhi peluang kesejahteraan rumah tangga, sehingga kemiskinan perlu dibaca menurut wilayah <a href="#ref-jalan2002">(Jalan &amp; Ravallion, 2002)</a>. Ketimpangan spasial menjadi isu pembangunan tersendiri <a href="#ref-kanbur2005">(Kanbur &amp; Venables, 2005)</a>.</p>
+      </article>
+      <article class="card lit reveal" style="--c:#102b46">
+        <h3>Pola spasial kemiskinan di Jawa Barat</h3>
+        <p>Studi data 2024 menemukan autokorelasi spasial positif dengan klaster kemiskinan tinggi di Indramayu–Majalengka–Sumedang–Cirebon dan rendah di Bogor–Depok <a href="#ref-lillah2025">(Lillah &amp; Wijayaningrum, 2025)</a>; model panel spasial juga menunjukkan efek antarwilayah <a href="#ref-sulistiyowati2025">(Sulistiyowati et al., 2025)</a>.</p>
+      </article>
+      <article class="card lit reveal" style="--c:#d98b1f">
+        <h3>Pasar kerja regional</h3>
+        <p>Perbedaan pengangguran antardaerah cenderung persisten dan dipengaruhi struktur ekonomi wilayah <a href="#ref-elhorst2003">(Elhorst, 2003)</a>. Di Indonesia, pengangguran regional menunjukkan ketergantungan spasial <a href="#ref-mendez2023">(Mendez &amp; Siregar, 2023)</a>; <a href="#ref-oktafianto2019">(Oktafianto et al., 2019)</a>.</p>
+      </article>
+      <article class="card lit reveal" style="--c:#25806a">
+        <h3>Pendekatan spasial &amp; storytelling</h3>
+        <p>Wilayah yang berdekatan cenderung lebih mirip <a href="#ref-tobler1970">(Tobler, 1970)</a> — dasar penggunaan ketetanggaan dan Moran's I di sini. Struktur StoryMap mengikuti pola <i>martini glass</i>: narasi singkat lalu eksplorasi bebas <a href="#ref-segel2010">(Segel &amp; Heer, 2010)</a>.</p>
+      </article>
+    </div>
+
+    <div class="refs">
+      <div><h3>Sumber data statistik</h3><ol id="refsData"></ol></div>
+      <div><h3>Literatur ilmiah</h3><ol id="refsLit"></ol></div>
+    </div>
+    <p class="chart-note" style="margin-top:18px">Daftar pustaka mengikuti APA edisi ke-7. Jurnal dipakai untuk mendukung interpretasi, bukan sebagai pengganti data statistik resmi.</p>
+  </div>
+</section>
+
+<!-- ============================================================= PENUTUP -->
+<section class="sec closing" id="penutup">
+  <div class="wrap-wide">
+    <header class="sec-head reveal">
+      <span class="tag">05 · Penutup</span>
+      <h2>Membaca ketimpangan antarwilayah</h2>
+      <p class="sec-lead">Tiga indikator, tiga pola yang berbeda — dan alasan mengapa peta diperlukan untuk membacanya.</p>
+    </header>
+    <div class="close-grid" id="closeGrid"></div>
+    <div class="close-row">
+      <article class="card reveal">
+        <h3>Kabupaten dan kota</h3>
+        <p class="chart-note" style="margin-top:0">Rata-rata sederhana per kelompok.</p>
+        <div class="grp-bars" id="groupBars"></div>
+        <p class="chart-note" id="groupNote"></p>
+      </article>
+      <article class="card reveal">
+        <h3>Apakah polanya mengelompok secara spasial?</h3>
+        <div class="moran" id="moranBox"></div>
+        <p class="chart-note" id="moranNote"></p>
+      </article>
+    </div>
+    <div class="close-msg reveal">
+      <div>
+        <h3>Angka yang sama, konteks ruang yang berbeda</h3>
+        <p>Lima persentase kemiskinan tertinggi ditemukan di <span data-bind="topPov"></span>, sedangkan lima TPT tertinggi berada di <span data-bind="topTpt"></span>. Karena kedua indikator tidak selalu searah dan skala penduduknya berbeda jauh, membaca kondisi sosial ekonomi Jawa Barat memerlukan pendekatan spasial — bukan satu angka rata-rata provinsi.</p>
+      </div>
+      <div class="acts">
+        <a class="btn btn-light" href="#jelajahi">Kembali menjelajah peta</a>
+        <a class="btn btn-ghost" href="dashboard/index.html" data-carry-hash data-base="dashboard/index.html">Mode dasbor ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap-wide">
+    <div><b>Wajah Sosial Ekonomi Jawa Barat</b> · StoryMap mata kuliah Kartografi Interaktif dan Visualisasi Digital<br>Data atribut: BPS (2025) melalui layer <code>batas_jawa_barat_1</code> · Basemap © OpenStreetMap contributors © CARTO</div>
+    <div>Dibangun dengan HTML, CSS, JavaScript, Leaflet 1.9.4, dan Chart.js 4.4.1.<br>Untuk penggunaan akademik — periksa publikasi BPS asli sebelum mengutip angka.</div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="dashboard/js/leaflet.js"></script>
+<script src="assets/vendor/chart.umd.min.js"></script>
+<script src="dashboard/data/batas_jawa_barat_1.js"></script>
+<script src="assets/js/data-core.js"></script>
+<script src="assets/js/explorer.js"></script>
+<script src="assets/js/storymap.js"></script>
+</body>
+</html>

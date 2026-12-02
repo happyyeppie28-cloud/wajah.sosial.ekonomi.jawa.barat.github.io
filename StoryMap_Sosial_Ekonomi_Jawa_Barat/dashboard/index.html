@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dasbor Sosial Ekonomi Jawa Barat 2025 · Mode Dasbor StoryMap</title>
+<meta name="theme-color" content="#102b46">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23102b46'/%3E%3Cpath d='M6 20l6-9 5 6 4-5 5 8z' fill='%239fcbe6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/leaflet.css">
+<link rel="stylesheet" href="../assets/css/storymap.css">
+<style>
+  /* Tata letak khusus mode dasbor — memakai gaya bersama storymap.css */
+  body { background: #eef4f8; }
+  .dhead { background: linear-gradient(115deg, var(--navy), var(--navy2)); color: #fff; }
+  .dhead .wrap-wide { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; padding-bottom: 16px; flex-wrap: wrap; }
+  .dhead h1 { font-size: clamp(19px, 2.2vw, 26px); margin: 2px 0 0; letter-spacing: -.4px; }
+  .dhead .kicker { font-size: 10px; }
+  .dhead a.back { color: var(--navy); background: #fff; text-decoration: none; font-weight: 700; font-size: 12.5px; padding: 9px 13px; border-radius: 10px; }
+  .dhead a.back:hover { background: var(--sky); }
+  .dtools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 0 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+  .kpi { padding: 13px 16px; }
+  .kpi .l { font-size: 10.5px; font-weight: 700; letter-spacing: .7px; color: var(--muted); text-transform: uppercase; }
+  .kpi .v { font-size: 25px; font-weight: 800; color: var(--navy); letter-spacing: -.5px; line-height: 1.2; margin-top: 4px; }
+  .kpi .s { font-size: 11px; color: var(--muted); }
+  .dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 12px; height: clamp(560px, calc(100vh - 250px), 860px); }
+  .dcharts { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; margin: 12px 0 24px; align-items: start; }
+  .dcharts .card { padding: 14px 16px; }
+  .dfoot { font-size: 11px; color: var(--muted); padding: 0 0 30px; line-height: 1.7; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } .dgrid { grid-template-columns: 1fr; height: auto; } .dgrid .map-shell { height: 64vh; } .dcharts { grid-template-columns: 1fr; } .panel { overflow: visible; } .map-sel { position: absolute; left: 10px; right: 10px; bottom: 10px; } }
+  @media (max-width: 640px) { .kpis { gap: 8px; } .kpi .v { font-size: 20px; } }
+</style>
+</head>
+<body>
+<header class="dhead">
+  <div class="wrap-wide">
+    <div><div class="kicker">Mode dasbor · Data 2025 · <span data-bind="coverage">25 dari 27 kabupaten/kota</span></div><h1>Dasbor Sosial Ekonomi Jawa Barat</h1></div>
+    <a class="back" href="../index.html#jelajahi" data-carry-hash data-base="../index.html">← Kembali ke StoryMap</a>
+  </div>
+</header>
+
+<main class="wrap-wide">
+  <div class="dtools">
+    <div class="tools">
+      <div class="seg" data-seg="ind" role="group" aria-label="Indikator">
+        <button type="button" data-v="poverty"><i style="background:#2a6a9c"></i>Kemiskinan</button>
+        <button type="button" data-v="tpt"><i style="background:#c06a12"></i>TPT</button>
+        <button type="button" data-v="pop"><i style="background:#25806a"></i>Penduduk</button>
+      </div>
+      <div class="seg sm" data-seg="filter" role="group" aria-label="Filter jenis wilayah">
+        <button type="button" data-v="ALL">Semua</button>
+        <button type="button" data-v="KABUPATEN">Kabupaten</button>
+        <button type="button" data-v="KOTA">Kota</button>
+      </div>
+    </div>
+    <div class="search" id="searchMain">
+      <label class="sr-only" for="dSearch">Cari kabupaten/kota</label>
+      <input id="dSearch" type="search" placeholder="Cari kabupaten/kota…" autocomplete="off">
+      <ul role="listbox"></ul>
+    </div>
+  </div>
+
+  <section class="kpis" aria-label="Ringkasan indikator">
+    <div class="card kpi"><div class="l">Jumlah wilayah</div><div class="v num" id="kN">25</div><div class="s" id="kNs">dari 27 kabupaten/kota</div></div>
+    <div class="card kpi"><div class="l">Total penduduk</div><div class="v num" id="kPop">–</div><div class="s">Σ JML_PDDK · BPS 2025</div></div>
+    <div class="card kpi"><div class="l">Rata-rata penduduk miskin</div><div class="v num" id="kPov">–</div><div class="s" id="kPovS">rata-rata sederhana · Maret 2025</div></div>
+    <div class="card kpi"><div class="l">Rata-rata TPT</div><div class="v num" id="kTpt">–</div><div class="s">rata-rata sederhana · Agustus 2025</div></div>
+  </section>
+
+  <section class="dgrid" id="jelajahi" aria-label="Peta dan detail wilayah">
+    <div class="map-shell">
+      <div id="map" aria-label="Peta interaktif Jawa Barat"></div>
+      <div class="map-hint" id="mapHint">Klik wilayah untuk detail</div>
+      <div class="map-opts">
+        <label class="sr-only" for="classSel">Metode klasifikasi</label>
+        <select id="classSel"></select>
+        <button type="button" id="basemapBtn" aria-pressed="true">Basemap: terang</button>
+        <button type="button" id="homeBtn" title="Tampilkan seluruh provinsi">⟲</button>
+      </div>
+      <div class="map-legend" id="mapLegend"></div>
+      <div class="map-sel" id="mapSel"></div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite" aria-label="Detail wilayah"></aside>
+  </section>
+
+  <section class="dcharts" id="bandingkan" aria-label="Grafik perbandingan">
+    <article class="card">
+      <div class="card-h"><div><h3 id="barTitle"></h3><p id="barSub"></p></div>
+        <div class="seg sm" data-seg="sort" role="group" aria-label="Urutan"><button type="button" data-v="desc">Tertinggi</button><button type="button" data-v="asc">Terendah</button><button type="button" data-v="az">A–Z</button></div></div>
+      <div class="chart-box tall"><canvas id="barChart" role="img" aria-label="Grafik batang perbandingan"></canvas></div>
+    </article>
+    <div class="cmp-side">
+      <article class="card">
+        <div class="card-h"><div><h3>Lokasi pada peta</h3><p>Sorot batang atau titik untuk melihat lokasi.</p></div>
+          <div class="search" id="searchCmp" style="max-width:200px"><input type="search" placeholder="Sorot wilayah…" autocomplete="off" aria-label="Sorot wilayah"><ul role="listbox"></ul></div></div>
+        <div class="mini-wrap"><svg id="miniMap" role="img" aria-label="Mini-peta"></svg><div class="mini-info" id="miniInfo"></div></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><div><h3>Kemiskinan × TPT</h3><p>Ukuran lingkaran = jumlah penduduk.</p></div></div>
+        <div class="chart-box" style="height:330px"><canvas id="scatterChart" role="img" aria-label="Diagram sebar kemiskinan dan TPT"></canvas></div>
+        <p class="chart-note" id="scatterNote"></p>
+      </article>
+    </div>
+  </section>
+
+  <p class="dfoot">Sumber atribut: BPS — kemiskinan Susenas Maret 2025, TPT Sakernas Agustus 2025, penduduk 2025 — dibaca langsung dari <code>data/batas_jawa_barat_1.js</code> (ekspor QGIS2Web, tidak diubah). Dataset memuat 25 dari 27 kabupaten/kota; Kab. Bandung Barat dan Kab. Pangandaran belum tersedia. Basemap © OpenStreetMap contributors © CARTO. Metode, referensi, dan catatan kualitas data lengkap ada di <a href="../index.html#metode">StoryMap › Data &amp; Metode</a>. Versi dasbor sebelumnya diarsipkan di <a href="arsip/index_v1_asli.html">arsip/index_v1_asli.html</a>.</p>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/leaflet.js"></script>
+<script src="../assets/vendor/chart.umd.min.js"></script>
+<script src="data/batas_jawa_barat_1.js"></script>
+<script src="../assets/js/data-core.js"></script>
+<script src="../assets/js/explorer.js"></script>
+<script>
+(function () {
+  if (!window.JB || !window.JBX) { document.body.insertAdjacentHTML('afterbegin', '<div style="background:#b4471b;color:#fff;padding:12px;text-align:center">Data atau skrip tidak termuat. Jalankan melalui Live Server/hosting statis tanpa memindahkan folder.</div>'); return; }
+  const { fmt, N } = JB;
+  document.querySelectorAll('[data-bind="coverage"]').forEach(e => { e.textContent = N + ' dari 27 kabupaten/kota'; });
+  const X = JBX.init({
+    scrollTarget: 'jelajahi', compareAnchor: 'bandingkan',
+    compare: { bar: 'barChart', barTitle: 'barTitle', barSub: 'barSub', scatter: 'scatterChart', scatterNote: 'scatterNote', mini: 'miniMap', miniInfo: 'miniInfo', search: 'searchCmp' }
+  });
+  function kpis(s) {
+    const list = JB.rows.filter(r => s.filter === 'ALL' || r.kind === s.filter);
+    const m = k => JB.mean(list.map(r => r[k]));
+    document.getElementById('kN').textContent = list.length;
+    document.getElementById('kNs').textContent = s.filter === 'ALL' ? 'dari 27 kabupaten/kota' : (s.filter === 'KOTA' ? 'kota dalam dataset' : 'kabupaten dalam dataset');
+    document.getElementById('kPop').textContent = fmt.juta(list.reduce((a, r) => a + r.pop, 0)) + ' jiwa';
+    document.getElementById('kPov').textContent = fmt.pct(m('poverty'));
+    document.getElementById('kTpt').textContent = fmt.pct(m('tpt'));
+  }
+  JBX.on(kpis); kpis(JBX.state);
+})();
+</script>
+</body>
+</html>

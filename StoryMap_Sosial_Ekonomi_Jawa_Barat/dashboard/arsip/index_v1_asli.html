@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Sosial Ekonomi Jawa Barat 2025</title>
+<link rel="stylesheet" href="../css/leaflet.css">
+<style>
+:root{--navy:#102b46;--navy2:#174b70;--blue:#2f82b7;--sky:#d9effa;--pale:#f3f8fc;--ink:#19364d;--muted:#698094;--line:#dce7ef;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#eef4f8;color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(115deg,var(--navy),var(--navy2));color:#fff;padding:27px max(20px,calc((100% - 1440px)/2))}
+.kicker{text-transform:uppercase;letter-spacing:2px;font-size:10px;color:#b9dff2;font-weight:700}
+h1{font-size:clamp(23px,3vw,34px);margin:8px 0 6px}.subtitle{font-size:13px;color:#d9eaf4}
+main{max-width:1440px;margin:20px auto;padding:0 20px 35px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .hint{font-size:12px;color:var(--muted)}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+select,input{background:white;border:1px solid var(--line);border-radius:9px;padding:10px 12px;color:var(--ink);font-size:12px;min-width:155px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:15px}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #102b460a}
+.card{padding:16px 18px}.label{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.6px}.value{font-size:26px;font-weight:800;color:var(--navy);margin:8px 0 2px}.small{font-size:10px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:1.08fr .92fr;gap:14px;margin-bottom:14px}
+.panel{padding:16px;min-width:0}.panel h2{font-size:15px;color:var(--navy);margin:0 0 5px}.desc{font-size:11px;color:var(--muted);margin:0 0 12px}
+#map{height:480px;border-radius:10px;overflow:hidden;background:#e6f0f6}
+.chart{height:480px;position:relative}.chart.short{height:365px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin:0 0 10px}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.info{margin-top:10px;background:#f1f7fb;border-left:3px solid var(--blue);padding:10px 12px;border-radius:7px;font-size:11px;line-height:1.6;color:#526b7d}
+.full{margin-bottom:14px}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.meta div{background:#f5f9fc;border:1px solid #e4edf3;border-radius:9px;padding:12px}
+.meta b{display:block;font-size:11px;color:var(--navy);margin-bottom:5px}.meta span{font-size:11px;color:var(--muted);line-height:1.5}
+footer{font-size:10px;color:var(--muted);line-height:1.7;padding:5px 2px}
+.leaflet-popup-content-wrapper{border-radius:10px}.leaflet-popup-content{font-size:12px;line-height:1.65}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}
+@media(max-width:520px){main{padding:0 11px 25px}.kpis{gap:8px}.card{padding:12px}.value{font-size:20px}.panel{padding:12px}#map{height:390px}.chart{height:430px}.meta{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="kicker">Dashboard interaktif · Tahun data 2025</div>
+<h1>Kondisi Sosial Ekonomi Jawa Barat</h1>
+<div class="subtitle">Perbandingan 25 kabupaten/kota dengan peta tematik kemiskinan melalui visualisasi digital</div></header>
+<main>
+<div class="toolbar">
+<div class="hint">Jelajahi kondisi sosial ekonomi melalui peta dan grafik. Klik poligon untuk melihat detail wilayah.</div>
+<div class="controls"><select id="typeFilter"><option value="SEMUA">Semua wilayah</option><option value="KABUPATEN">Kabupaten</option><option value="KOTA">Kota</option></select><input id="search" type="search" placeholder="Cari nama wilayah…"></div>
+</div>
+<section class="kpis">
+<div class="card"><div class="label">JUMLAH WILAYAH</div><div class="value" id="kRegions">25</div><div class="small">Kabupaten dan kota</div></div>
+<div class="card"><div class="label">TOTAL PENDUDUK</div><div class="value" id="kPop">48,41 jt</div><div class="small">Jumlah penduduk dari data sumber</div></div>
+<div class="card"><div class="label">RATA-RATA PENDUDUK MISKIN</div><div class="value" id="kPoverty">7,49%</div><div class="small">Rata-rata sederhana antarwilayah</div></div>
+<div class="card"><div class="label">RATA-RATA TPT</div><div class="value" id="kTpt">6,70%</div><div class="small">Rata-rata sederhana antarwilayah</div></div>
+</section>
+<section class="layout">
+<div class="panel"><h2>Peta Persebaran Penduduk Miskin</h2><p class="desc">Peta choropleth kabupaten/kota · Warna lebih gelap menunjukkan persentase kemiskinan lebih tinggi.</p>
+<div class="legend"><span><i class="swatch" style="background:#d9effa"></i>≤ 5%</span><span><i class="swatch" style="background:#91c8e2"></i>5,01–7%</span><span><i class="swatch" style="background:#438fb9"></i>7,01–9%</span><span><i class="swatch" style="background:#174b70"></i>&gt; 9%</span></div>
+<div id="map"></div><div class="info" id="selectedInfo">Pilih salah satu wilayah pada peta untuk melihat ringkasan indikatornya.</div></div>
+<div class="panel"><h2>Perbandingan Persentase Penduduk Miskin</h2><p class="desc">Persentase penduduk miskin menurut kabupaten/kota.</p><div class="chart"><canvas id="povertyChart"></canvas></div></div>
+</section>
+<section class="layout">
+<div class="panel"><h2>Tingkat Pengangguran Terbuka (TPT)</h2><p class="desc">Perbandingan TPT menurut kabupaten/kota.</p><div class="chart"><canvas id="tptChart"></canvas></div></div>
+<div class="panel"><h2>Hubungan Kemiskinan dan TPT</h2><p class="desc">Setiap titik merepresentasikan satu kabupaten/kota.</p><div class="chart short"><canvas id="scatterChart"></canvas></div><div class="info">Scatter plot membantu membaca pola keterkaitan antardua indikator. Hubungan statistik yang terlihat tidak otomatis menunjukkan sebab-akibat.</div></div>
+</section>
+<section class="panel full"><h2>Sumber, Metode, dan Periode Indikator</h2><p class="desc">Keterangan data yang digunakan dalam dashboard.</p>
+<div class="meta">
+<div><b>Sumber</b><span>BPS Provinsi Jawa Barat dan atribut data batas administrasi pada layer QGIS. Sumber atribut spasial tercatat BAKOSURTANAL, BPS.</span></div>
+<div><b>Metode</b><span>Peta choropleth berdasarkan kelas persentase kemiskinan. Rata-rata kemiskinan dan TPT dihitung sebagai rerata aritmetika sederhana dari 25 wilayah. Total penduduk merupakan penjumlahan atribut 25 wilayah.</span></div>
+<div><b>Periode indikator</b><span>Penduduk: BPS 2025. Kemiskinan: Susenas Maret 2025. Tingkat Pengangguran Terbuka: Sakernas Agustus 2025.</span></div>
+</div>
+</section>
+<footer>Dashboard dibuat dari ekspor QGIS2Web. Nilai indikator pada peta dan grafik dibaca langsung dari atribut layer yang sama. Basemap: Google Roads (sesuai konfigurasi ekspor QGIS2Web). Grafik dan basemap memerlukan koneksi internet.</footer>
+</main>
+<script src="../js/leaflet.js"></script>
+<script src="../../assets/vendor/chart.umd.min.js"></script>
+<script src="../data/batas_jawa_barat_1.js"></script>
+<script>
+const allFeatures=json_batas_jawa_barat_1.features;
+const rows=allFeatures.map(f=>{const p=f.properties;return {feature:f,name:(p.JENIS_WILA==='KOTA'?'Kota ':'Kabupaten ')+String(p.KABUPATEN||'').replace(/^KOTA\s+/i,'').replace(/^KABUPATEN\s+/i,''),kind:String(p.JENIS_WILA||'').toUpperCase(),population:+p.JML_PDDK,poverty:+p.PDK_MISKIN,tpt:+p.TPT_PERSEN};});
+const fmt=n=>new Intl.NumberFormat('id-ID').format(Math.round(n));
+const dec=n=>Number(n).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=n=>dec(n)+'%';
+const map=L.map('map',{scrollWheelZoom:true}).setView([-6.95,107.65],8);
+L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:20,attribution:'Map data © Google'}).addTo(map);
+function fill(v){return v<=5?'#d9effa':v<=7?'#91c8e2':v<=9?'#438fb9':'#174b70'}
+let geoLayer,filtered=rows,selected=null;
+function styleFeature(f){const v=+f.properties.PDK_MISKIN;return {color:'#ffffff',weight:1.2,opacity:1,fillColor:fill(v),fillOpacity:.83};}
+function popupContent(r){return `<b>${r.name}</b><br>Jumlah penduduk: ${fmt(r.population)} jiwa<br>Penduduk miskin: ${pct(r.poverty)}<br>TPT: ${pct(r.tpt)}`;}
+function selectFeature(f){const r=rows.find(x=>x.feature===f);if(!r)return;selected=r;document.getElementById('selectedInfo').innerHTML=`<b>${r.name}</b><br>Jumlah penduduk: ${fmt(r.population)} jiwa · Penduduk miskin: ${pct(r.poverty)} · TPT: ${pct(r.tpt)}`;updateChartHighlights();}
+function renderMap(){if(geoLayer)map.removeLayer(geoLayer);const fc={type:'FeatureCollection',features:filtered.map(r=>r.feature)};geoLayer=L.geoJSON(fc,{style:styleFeature,onEachFeature:(f,l)=>{const r=rows.find(x=>x.feature===f);l.bindPopup(popupContent(r));l.on('click',()=>selectFeature(f));l.on('mouseover',()=>l.setStyle({weight:2.8,color:'#102b46',fillOpacity:1}));l.on('mouseout',()=>geoLayer.resetStyle(l));}}).addTo(map);if(filtered.length){map.fitBounds(geoLayer.getBounds(),{padding:[12,12],maxZoom:9});}}
+const commonOptions={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#102b46',padding:10}}};
+function labels(rs){return rs.map(r=>r.name);}
+const pChart=new Chart(document.getElementById('povertyChart'),{type:'bar',data:{labels:labels(rows),datasets:[{data:rows.map(r=>r.poverty),backgroundColor:rows.map(r=>fill(r.poverty)),borderRadius:3}]},options:{...commonOptions,indexAxis:'y',scales:{x:{beginAtZero:true,title:{display:true,text:'Persentase (%)'},ticks:{callback:v=>v+'%'},grid:{color:'#edf2f6'}},y:{grid:{display:false},ticks:{font:{size:9}}}}}});
+const tChart=new Chart(document.getElementById('tptChart'),{type:'bar',data:{labels:labels(rows),datasets:[{data:rows.map(r=>r.tpt),backgroundColor:'#438fb9',borderRadius:3}]},options:{...commonOptions,indexAxis:'y',scales:{x:{beginAtZero:true,title:{display:true,text:'TPT (%)'},ticks:{callback:v=>v+'%'},grid:{color:'#edf2f6'}},y:{grid:{display:false},ticks:{font:{size:9}}}}}});
+const sChart=new Chart(document.getElementById('scatterChart'),{type:'scatter',data:{datasets:[{data:rows.map(r=>({x:r.poverty,y:r.tpt,name:r.name})),backgroundColor:'#247ba0',pointRadius:5,pointHoverRadius:8}]},options:{...commonOptions,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.name}: kemiskinan ${pct(c.raw.x)}, TPT ${pct(c.raw.y)}`}}},scales:{x:{title:{display:true,text:'Penduduk miskin (%)'},grid:{color:'#edf2f6'}},y:{title:{display:true,text:'TPT (%)'},grid:{color:'#edf2f6'}}}}});
+function updateChartHighlights(){const chosen=selected?.name;pChart.data.datasets[0].backgroundColor=filtered.map(r=>r.name===chosen?'#102b46':fill(r.poverty));tChart.data.datasets[0].backgroundColor=filtered.map(r=>r.name===chosen?'#102b46':'#438fb9');sChart.data.datasets[0].backgroundColor=filtered.map(r=>r.name===chosen?'#102b46':'#247ba0');pChart.update();tChart.update();sChart.update();}
+function update(){const type=document.getElementById('typeFilter').value,q=document.getElementById('search').value.trim().toLowerCase();filtered=rows.filter(r=>(type==='SEMUA'||r.kind===type)&&r.name.toLowerCase().includes(q));if(selected&&!filtered.includes(selected)){selected=null;document.getElementById('selectedInfo').textContent='Pilih salah satu wilayah pada peta untuk melihat ringkasan indikatornya.';}
+document.getElementById('kRegions').textContent=filtered.length;const sum=filtered.reduce((a,r)=>a+r.population,0);document.getElementById('kPop').textContent=(sum/1e6).toLocaleString('id-ID',{maximumFractionDigits:2})+' jt';document.getElementById('kPoverty').textContent=filtered.length?pct(filtered.reduce((a,r)=>a+r.poverty,0)/filtered.length):'—';document.getElementById('kTpt').textContent=filtered.length?pct(filtered.reduce((a,r)=>a+r.tpt,0)/filtered.length):'—';
+renderMap();[pChart,tChart].forEach((c,i)=>{const key=i?'tpt':'poverty';c.data.labels=labels(filtered);c.data.datasets[0].data=filtered.map(r=>r[key]);});sChart.data.datasets[0].data=filtered.map(r=>({x:r.poverty,y:r.tpt,name:r.name}));updateChartHighlights();}
+document.getElementById('typeFilter').addEventListener('change',update);document.getElementById('search').addEventListener('input',update);
+update();
+</script>
+</body></html>
